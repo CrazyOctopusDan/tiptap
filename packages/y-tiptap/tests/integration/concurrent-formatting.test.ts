@@ -104,6 +104,27 @@ it('converges on one link target when both writers change the URL', () => {
   expectDocument(paragraph(text('abc', [next])))
 })
 
+it('applies equal comments once even when their attribute keys are ordered differently', () => {
+  const { alice, bob, sync, join, expectDocument } = createCollaboration('abc')
+  const first = schema.mark('comment', { id: { book: 7, line: 4 } })
+  const second = schema.mark('comment', { id: { line: 4, book: 7 } })
+  alice.dispatch(alice.state.tr.addMark(1, 4, first))
+  bob.dispatch(bob.state.tr.addMark(1, 4, second))
+  sync()
+  join()
+  expectDocument(paragraph(text('abc', [first])))
+})
+
+it('keeps numeric and string comment IDs distinct', () => {
+  const { alice, bob, sync, expectDocument } = createCollaboration('abc')
+  const numeric = schema.mark('comment', { id: 7 })
+  const string = schema.mark('comment', { id: '7' })
+  alice.dispatch(alice.state.tr.addMark(1, 4, firstComment).addMark(1, 4, numeric))
+  bob.dispatch(bob.state.tr.addMark(1, 4, string))
+  sync()
+  expectDocument(paragraph(text('abc', [firstComment, numeric, string])))
+})
+
 it('keeps both comment IDs on the overlap', () => {
   const { alice, bob, sync, expectDocument } = createCollaboration('abcd')
   alice.dispatch(alice.state.tr.addMark(1, 4, firstComment))

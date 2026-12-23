@@ -1,4 +1,5 @@
 import * as PModel from 'prosemirror-model'
+import { uniqueMarks } from './uniqueMarks.js'
 import { yattr2markname } from './yattr2markname.js'
 
 export const attributesToMarks = (
@@ -9,5 +10,5 @@ export const attributesToMarks = (
   for (const markName in attrs) {
     marks.push(schema.mark(yattr2markname(markName), attrs[markName]))
   }
-  return marks
+  return uniqueMarks(marks, (left, right) => left.eq(right))
 }
