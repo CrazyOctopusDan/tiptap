@@ -1,5 +1,5 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
-import type { DecorationSet } from '@tiptap/pm/view'
+import type { Decoration, DecorationSet } from '@tiptap/pm/view'
 
 import { createDecorationWidget } from './utils/create-decoration-widget.js'
 
@@ -34,23 +34,28 @@ export class InvisibleNode {
   }
 
   createDecoration(from: number, to: number, doc: PMNode, decorations: DecorationSet) {
-    let newDecorations = decorations
+    // Custom positions can place several nodes at the same offset.
+    const widgets = new Map<number, Decoration>()
+    let remaining = decorations
 
     doc.nodesBetween(from, to, (node, pos) => {
       if (this.test(node)) {
         const decorationPosition = this.position(node, pos)
-        const oldDecorations = newDecorations.find(
+        const oldDecorations = remaining.find(
           decorationPosition,
           decorationPosition,
           spec => spec.key === this.type,
         )
 
-        newDecorations = newDecorations
-          .remove(oldDecorations)
-          .add(doc, [createDecorationWidget(decorationPosition, this.type, this.content)])
+        remaining = remaining.remove(oldDecorations)
+        widgets.set(
+          decorationPosition,
+          createDecorationWidget(decorationPosition, this.type, this.content),
+        )
       }
     })
-    return newDecorations
+
+    return widgets.size ? remaining.add(doc, [...widgets.values()]) : remaining
   }
 
   test(value: PMNode) {
